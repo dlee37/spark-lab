@@ -4,7 +4,7 @@ def build(app_name: str = "spark-lab", local: bool = True, configs: dict | None 
     builder = SparkSession.builder.appName(app_name)
     if local:
         builder = builder.master("local[*]")
-    # Reasonable interview-friendly defaults
+
     default = {
         "spark.sql.shuffle.partitions": "8",
         "spark.sql.adaptive.enabled": "true",
@@ -13,8 +13,12 @@ def build(app_name: str = "spark-lab", local: bool = True, configs: dict | None 
         "spark.sql.autoBroadcastJoinThreshold": "50MB",
         "spark.sql.execution.arrow.pyspark.enabled": "true",
     }
-    if configs:
-        default.update({k: str(v) for k, v in configs.items()})
-    spark = builder.config(conf=default).getOrCreate()
+
+    # apply defaults + overrides
+    merged = {**default, **({k: str(v) for k, v in (configs or {}).items()})}
+    for k, v in merged.items():
+        builder = builder.config(k, v)
+
+    spark = builder.getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
     return spark
